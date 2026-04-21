@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Modern Chatting App | Real-time Messenger</title>
+    <!-- Google Fonts for a clean typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+    <!-- Font Awesome 6 (free icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(145deg, #e0eafc 0%, #cfdef3 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Main chat container — glassmorphic card */
+        .chat-app {
+            max-width: 750px;
+            width: 100%;
+            height: 85vh;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(0px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        /* Header area */
+        .chat-header {
+            background: #1e2a3e;
+            background: linear-gradient(98deg, #1e2a3e 0%, #0f1722 100%);
+            padding: 1rem 1.6rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .chat-header i {
+            font-size: 1.8rem;
+            color: #5ee0fa;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .chat-header h1 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            color: white;
+            margin: 0;
+            background: linear-gradient(135deg, #F9F9FB, #cbd5e6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 1px 1px rgba(0,0,0,0.1);
+        }
+
+        .status-badge {
+            margin-left: auto;
+            background: rgba(72, 187, 120, 0.2);
+            padding: 5px 12px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            color: #b9f6ca;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(2px);
+        }
+
+        .status-badge i {
+            font-size: 0.7rem;
+            color: #4cd964;
+        }
+
+        /* Chat messages container — scrollable */
+        .chat-messages {
+            flex: 1;
+            padding: 1.2rem 1.2rem 0.8rem 1.2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #f4f7fc;
+            scroll-behavior: smooth;
+        }
+
+        /* Custom scrollbar */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 8px;
+        }
+
+        /* Bubble wrappers */
+        .message-bubble {
+            display: flex;
+            width: 100%;
+            animation: fadeSlideUp 0.25s ease-out;
+        }
+
+        /* received messages (other people) */
+        .message-bubble.received {
+            justify-content: flex-start;
+        }
+
+        /* sent messages (current user "me") */
+        .message-bubble.sent {
+            justify-content: flex-end;
+        }
+
+        /* bubble design */
+        .bubble {
+            max-width: 70%;
+            padding: 10px 16px;
+            border-radius: 26px;
+            font-size: 0.95rem;
+            line-height: 1.45;
+            word-wrap: break-word;
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+            transition: transform 0.05s;
+        }
+
+        .received .bubble {
+            background: white;
+            border: 1px solid #e2edff;
+            color: #1e293b;
+            border-bottom-left-radius: 6px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .sent .bubble {
+            background: #007aff;
+            background: linear-gradient(125deg, #007aff, #0051b3);
+            color: white;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25);
+        }
+
+        /* tiny avatar or tail hint */
+        .message-meta {
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+        }
+
+        /* time stamp (hidden but nice addition) */
+        .timestamp {
+            font-size: 0.65rem;
+            opacity: 0.6;
+            margin-top: 4px;
+            display: inline-block;
+            margin-left: 8px;
+        }
+
+        /* Input area — modern and clean */
+        .chat-input-area {
+            background: white;
+            padding: 0.9rem 1.2rem 1.2rem 1.2rem;
+            border-top: 1px solid #e9edf2;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            backdrop-filter: blur(4px);
+            background: rgba(255, 255, 255, 0.98);
+        }
+
+        .input-wrapper {
+            flex: 1;
+            background: #f1f5f9;
+            border-radius: 44px;
+            display: flex;
+            align-items: center;
+            padding: 4px 8px 4px 18px;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .input-wrapper:focus-within {
+            background: #ffffff;
+            border-color: #007aff;
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+        }
+
+        #msginput {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 12px 8px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            font-weight: 500;
+            color: #0f172a;
+        }
+
+        #msginput::placeholder {
+            color: #94a3b8;
+            font-weight: 400;
+            font-size: 0.9rem;
+        }
+
+        .emoji-icon {
+            background: transparent;
+            border: none;
+            font-size: 1.4rem;
+            cursor: pointer;
+            padding: 8px 4px;
+            color: #5b6e8c;
+            transition: 0.1s;
+        }
+
+        .emoji-icon:hover {
+            color: #007aff;
+        }
+
+        #btn {
+            background: #007aff;
+            border: none;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 48px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+            box-shadow: 0 4px 8px rgba(0, 122, 255, 0.2);
+        }
+
+        #btn:hover {
+            background: #005fcb;
+            transform: scale(0.96);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        #btn:active {
+            transform: scale(0.94);
+        }
+
+        /* empty chat friendly message */
+        .empty-chat-message {
+            text-align: center;
+            color: #6c7a91;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            opacity: 0.7;
+        }
+
+        /* fade in animation */
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* responsive */
+        @media (max-width: 550px) {
+            .chat-app {
+                height: 90vh;
+                border-radius: 1.5rem;
+            }
+            .bubble {
+                max-width: 85%;
+                font-size: 0.9rem;
+            }
+            .chat-header h1 {
+                font-size: 1.3rem;
+            }
+            .chat-input-area {
+                padding: 0.7rem 1rem;
+                gap: 8px;
+            }
+            #btn {
+                width: 44px;
+                height: 44px;
+            }
+        }
+
+        /* small system message styling (optional) */
+        .system-info {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #7c8ba0;
+            margin: 6px 0;
+            background: #eef2f8;
+            width: fit-content;
+            padding: 4px 12px;
+            border-radius: 60px;
+            align-self: center;
+        }
+
+        /* online dot animation */
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #2dd4bf;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; transform: scale(0.9);}
+            100% { opacity: 1; transform: scale(1.2);}
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-app">
+    <div class="chat-header">
+        <i class="fas fa-comment-dots"></i>
+        <h1>Chatting App</h1>
+        <div class="status-badge">
+            <i class="fas fa-circle pulse-dot"></i>
+            <span>Live</span>
+        </div>
+    </div>
+
+    <!-- dynamic messages container -->
+    <div id="chat" class="chat-messages">
+        <!-- messages will appear here via JS -->
+        <div class="empty-chat-message" id="emptyPlaceholder">
+            <i class="far fa-smile-wink" style="font-size: 2rem;"></i>
+            <span>✨ Say hello to start chatting ✨</span>
+        </div>
+    </div>
+
+    <div class="chat-input-area">
+        <div class="input-wrapper">
+            <input type="text" id="msginput" placeholder="Type your message..." autocomplete="off">
+            <button class="emoji-icon" id="fakeEmojiBtn" aria-label="add emoji">😊</button>
+        </div>
+        <button id="btn"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    (function() {
+        const socket = io();
+        const msgInput = document.querySelector('#msginput');
+        const sendBtn = document.querySelector('#btn');
+        const chatBox = document.querySelector('#chat');
+        const emptyPlaceholder = document.getElementById('emptyPlaceholder');
+
+        // helper: hide empty placeholder if messages exist
+        function toggleEmptyPlaceholder() {
+            // if there is any child element that is a message bubble (excluding empty placeholder)
+            const children = chatBox.children;
+            let hasRealMessages = false;
+            for (let i = 0; i < children.length; i++) {
+                if (children[i].classList && (children[i].classList.contains('message-bubble') || children[i].classList.contains('system-info'))) {
+                    hasRealMessages = true;
+                    break;
+                }
+            }
+            if (emptyPlaceholder) {
+                if (hasRealMessages) {
+                    emptyPlaceholder.style.display = 'none';
+                } else {
+                    emptyPlaceholder.style.display = 'flex';
+                }
+            }
+        }
+
+        // enhanced addMessage with modern bubbles, timestamp, and different styles for 'me' vs 'message' (received)
+        function addMessage(text, type) {
+            // type can be 'message' (received from others) or 'me' (sent by current user)
+            const isSentByMe = (type === 'me');
+            
+            // create main bubble container
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message-bubble');
+            if (isSentByMe) {
+                messageDiv.classList.add('sent');
+            } else {
+                messageDiv.classList.add('received');
+            }
+            
+            // inner bubble structure: bubble text + optional time (simple)
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.classList.add('bubble');
+            bubbleDiv.textContent = text;
+            
+            // optional timestamp (local time HH:MM)
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const timeSpan = document.createElement('span');
+            timeSpan.classList.add('timestamp');
+            timeSpan.textContent = timeString;
+            
+            // for sent messages, timestamp appears inside bubble (right side), for received appears after text
+            if (isSentByMe) {
+                // add time inside bubble
+                const innerWrapper = document.createElement('div');
+                innerWrapper.style.display = 'flex';
+                innerWrapper.style.alignItems = 'center';
+                innerWrapper.style.gap = '6px';
+                innerWrapper.style.flexWrap = 'wrap';
+                innerWrapper.style.justifyContent = 'flex-end';
+                const textNode = document.createElement('span');
+                textNode.textContent = text;
+                innerWrapper.appendChild(textNode);
+                innerWrapper.appendChild(timeSpan);
+                bubbleDiv.innerHTML = '';
+                bubbleDiv.appendChild(innerWrapper);
+            } else {
+                // received message: time after bubble (inline)
+                const flexRow = document.createElement('div');
+                flexRow.style.display = 'flex';
+                flexRow.style.alignItems = 'baseline';
+                flexRow.style.gap = '6px';
+                flexRow.style.flexWrap = 'wrap';
+                const textSpan = document.createElement('span');
+                textSpan.textContent = text;
+                flexRow.appendChild(textSpan);
+                flexRow.appendChild(timeSpan);
+                bubbleDiv.innerHTML = '';
+                bubbleDiv.appendChild(flexRow);
+            }
+            
+            messageDiv.appendChild(bubbleDiv);
+            
+            // Insert before empty placeholder if it exists and visible, otherwise append
+            if (emptyPlaceholder && emptyPlaceholder.parentNode === chatBox && emptyPlaceholder.style.display !== 'none') {
+                chatBox.insertBefore(messageDiv, emptyPlaceholder);
+            } else {
+                chatBox.appendChild(messageDiv);
+            }
+            
+            // remove placeholder style if present
+            if (emptyPlaceholder) {
+                emptyPlaceholder.style.display = 'none';
+            }
+            
+            // scroll to bottom smoothly
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            // small haptic feedback (just visual no vibration)
+            return messageDiv;
+        }
+        
+        // Optional: function to show system connection status (nice ux)
+        function addSystemMessage(text) {
+            const sysDiv = document.createElement('div');
+            sysDiv.classList.add('system-info');
+            sysDiv.textContent = text;
+            if (emptyPlaceholder && emptyPlaceholder.parentNode === chatBox && getComputedStyle(emptyPlaceholder).display !== 'none') {
+                chatBox.insertBefore(sysDiv, emptyPlaceholder);
+            } else {
+                chatBox.appendChild(sysDiv);
+            }
+            if (emptyPlaceholder) emptyPlaceholder.style.display = 'none';
+            chatBox.scrollTop = chatBox.scrollHeight;
+            // auto remove after 2.5 sec? optional but keep for connection messages
+            setTimeout(() => {
+                if (sysDiv.parentNode) sysDiv.remove();
+                toggleEmptyPlaceholder();
+            }, 2800);
+        }
+        
+        // Socket event listeners
+        socket.on('connect', () => {
+            console.log('Socket connected');
+            addSystemMessage('✅ Connected to chat server');
+        });
+        
+        socket.on('disconnect', () => {
+            addSystemMessage('⚠️ Disconnected. Reconnecting...');
+        });
+        
+        // Display incoming message (from other users)
+        socket.on('message', (message) => {
+            if (message && message.trim() !== "") {
+                addMessage(message, 'message');
+            }
+        });
+        
+        // send message via button
+        function sendmessages() {
+            const messages = msgInput.value.trim();
+            if (!messages) return;
+            
+            // Add my own message to the chat UI (optimistic)
+            addMessage(messages, "me");
+            // Emit to server
+            socket.emit("message", messages);
+            
+            // clear input
+            msgInput.value = "";
+            msgInput.focus();
+        }
+        
+        // button click
+        sendBtn.addEventListener('click', sendmessages);
+        
+        // Enter key
+        msgInput.addEventListener('keypress', (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                sendmessages();
+            }
+        });
+        
+        // extra: emoji button just for fun (adds a wink emoji to input, optional)
+        const emojiBtn = document.getElementById('fakeEmojiBtn');
+        if (emojiBtn) {
+            emojiBtn.addEventListener('click', () => {
+                const currentVal = msgInput.value;
+                msgInput.value = currentVal + " 😊";
+                msgInput.focus();
+            });
+        }
+        
+        // initial empty placeholder check
+        toggleEmptyPlaceholder();
+        
+        // when receiving any message ensure placeholder gone, also after adding any message manually toggle
+        // override addMessage to call toggle after (but we already set display none)
+        // also track if chat becomes empty by some future clear? we keep consistency: after each addition placeholder hides forever
+        // But if someone wants demo, we also listen for maybe no messages? not needed.
+        
+        // focus input on load
+        msgInput.focus();
+        
+        // style adjustment: ensure input wrapper handles long text
+        // also emit a welcome message from server maybe? but not required.
+        // For better UX: show a "join" notification 
+        window.addEventListener('load', () => {
+            // optional: if socket is connected after page load, send little presence? Not needed.
+            // just UI ready.
+        });
+    })();
+</script>
+</body>
+</html>
